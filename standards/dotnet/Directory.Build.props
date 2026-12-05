@@ -1,0 +1,10 @@
+<!-- Seeded once by zoo-standards onboarding. This repo owns this file.
+     Keep the import first; put local property overrides AFTER it. -->
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)build/zoo.props" />
+
+  <PropertyGroup>
+    <!-- Local overrides go here, e.g.
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors> -->
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "zoo",
+  "owner": {
+    "name": "Kevin Kostrzewa",
+    "url": "https://github.com/kkostrzewa"
+  },
+  "metadata": {
+    "description": "Zoo team tooling: onboard any repo, new or legacy, to zoo-standards."
+  },
+  "plugins": [
+    {
+      "name": "zoo-onboard",
+      "source": "./",
+      "strict": false,
+      "description": "Bring a new or legacy repo under Zoo team standards from zoo-standards.",
+      "version": "1.0.0"
+    }
+  ]
+}

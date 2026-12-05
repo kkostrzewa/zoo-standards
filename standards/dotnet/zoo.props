@@ -1,0 +1,16 @@
+<!-- MANAGED BY zoo-standards - DO NOT EDIT. Overwritten on every sync.
+     Imported first by Directory.Build.props; anything set after the import
+     in that file wins (MSBuild: last assignment wins). -->
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)zoo.globalconfig" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,9 @@
+name: self-test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install -r sync/requirements.txt pytest
+      - run: python3 -m pytest -q tests

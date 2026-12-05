@@ -1,0 +1,21 @@
+# Referenced standard: consumers call this with
+#   uses: kkostrzewa/zoo-standards/.github/workflows/rust-ci.yml@v1
+name: zoo Rust CI
+on:
+  workflow_call:
+    inputs:
+      toolchain:
+        type: string
+        default: stable
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ inputs.toolchain }}
+          components: rustfmt, clippy
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --all-targets

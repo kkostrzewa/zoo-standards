@@ -1,0 +1,14 @@
+# Seeded once by zoo-standards onboarding (or by zoo-template). Repo-owned.
+# Fails a PR that hand-edits a managed file/region, or edits a
+# .standards/local override without regenerating.
+name: zoo-drift
+on:
+  pull_request:
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kkostrzewa/zoo-standards@v1
+        with:
+          mode: check

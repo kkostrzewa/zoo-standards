@@ -1,0 +1,39 @@
+# Seeded once by zoo-standards onboarding (or by zoo-template). Repo-owned.
+# Weekly (and on demand) pull of zoo-standards@v1; opens/updates one PR.
+name: zoo-sync
+on:
+  schedule:
+    - cron: "17 9 * * 1"   # Mondays
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      # PRs opened with the default GITHUB_TOKEN don't trigger other workflows,
+      # so CI wouldn't run on the sync PR. If the ZOO_APP_ID variable and
+      # ZOO_APP_PRIVATE_KEY secret are set, use a GitHub App token instead.
+      - id: app-token
+        if: vars.ZOO_APP_ID != ''
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.ZOO_APP_ID }}
+          private-key: ${{ secrets.ZOO_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v4
+      - id: zoo
+        uses: kkostrzewa/zoo-standards@v1
+        with:
+          mode: sync
+      - if: steps.zoo.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
+          branch: zoo/standards-sync
+          commit-message: "chore: sync zoo-standards"
+          title: "chore: sync zoo-standards"
+          body: |
+            Automated update from [zoo-standards](https://github.com/kkostrzewa/zoo-standards).
+            Managed files only; local overrides are untouched.
+          labels: zoo-standards

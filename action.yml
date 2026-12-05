@@ -1,0 +1,25 @@
+name: zoo-standards sync
+description: >
+  Pull Zoo team standards into this repo (mode: sync) or fail on drift
+  (mode: check). The standards ship inside this action, so pinning
+  kkostrzewa/zoo-standards@v1 pins the standards too, and no token is needed
+  to read them.
+inputs:
+  mode:
+    description: sync | onboard | check
+    default: sync
+  repo-path:
+    description: Path of the consuming repo checkout
+    default: .
+outputs:
+  changed:
+    description: "'true' if sync changed any file"
+    value: ${{ steps.run.outputs.changed }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: python3 -m pip install --quiet --disable-pip-version-check -r "${{ github.action_path }}/sync/requirements.txt"
+    - id: run
+      shell: bash
+      run: python3 "${{ github.action_path }}/sync/zoo_sync.py" --repo "${{ inputs.repo-path }}" --mode "${{ inputs.mode }}"

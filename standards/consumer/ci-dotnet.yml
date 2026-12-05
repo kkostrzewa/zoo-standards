@@ -1,0 +1,10 @@
+# Seeded once by zoo-standards onboarding. Repo-owned; the steps themselves
+# are a referenced standard and update when zoo-standards moves v1.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  ci:
+    uses: kkostrzewa/zoo-standards/.github/workflows/dotnet-ci.yml@v1

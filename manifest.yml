@@ -1,0 +1,88 @@
+# zoo-standards manifest
+#
+# Every file a consuming repo receives is listed here with its distribution
+# strategy (the "categories" from the blog post):
+#
+#   copy-once   Seeded by onboarding only if missing; the repo owns it afterwards.
+#   concat      Managed block at the top of the file, local edits below the END
+#               marker. Works because later sections win (.editorconfig).
+#   toml-merge  base (here) deep-merged with .standards/local/<name> (repo).
+#               Local wins. Needed because TOML forbids duplicate keys and
+#               rustfmt/clippy read only the first config they find.
+#   managed     Overwritten on every sync. Layering happens natively in the
+#               consuming tool (.globalconfig levels, MSBuild import order,
+#               Copilot combining every instruction file).
+#
+# "Referenced" standards (reusable CI workflows) are not listed: consumers
+# point at them with `uses: kkostrzewa/zoo-standards/.github/workflows/...@v1`.
+#
+# `stacks` limits a file to repos whose .standards/zoo.yml lists that stack.
+
+version: 1
+
+files:
+  # ---- copy-once ---------------------------------------------------------
+  - path: .github/PULL_REQUEST_TEMPLATE.md
+    source: standards/common/PULL_REQUEST_TEMPLATE.md
+    strategy: copy-once
+  - path: README.md
+    source: standards/common/README.md
+    strategy: copy-once
+  - path: .github/workflows/zoo-sync.yml
+    source: standards/consumer/zoo-sync.yml
+    strategy: copy-once
+  - path: .github/workflows/zoo-drift.yml
+    source: standards/consumer/zoo-drift.yml
+    strategy: copy-once
+  - path: .github/workflows/ci.yml
+    source: standards/consumer/ci-dotnet.yml
+    strategy: copy-once
+    stacks: [dotnet]
+  - path: .github/workflows/ci.yml
+    source: standards/consumer/ci-rust.yml
+    strategy: copy-once
+    stacks: [rust]
+  - path: Directory.Build.props
+    source: standards/dotnet/Directory.Build.props
+    strategy: copy-once
+    stacks: [dotnet]
+
+  # ---- concat ------------------------------------------------------------
+  - path: .editorconfig
+    source: standards/common/base.editorconfig
+    strategy: concat
+
+  # ---- toml-merge --------------------------------------------------------
+  - path: rustfmt.toml
+    source: standards/rust/rustfmt.toml
+    local: .standards/local/rustfmt.toml
+    strategy: toml-merge
+    stacks: [rust]
+  - path: clippy.toml
+    source: standards/rust/clippy.toml
+    local: .standards/local/clippy.toml
+    strategy: toml-merge
+    stacks: [rust]
+
+  # ---- managed (native layering) -----------------------------------------
+  - path: build/zoo.globalconfig
+    source: standards/dotnet/zoo.globalconfig
+    strategy: managed
+    stacks: [dotnet]
+  - path: build/zoo.props
+    source: standards/dotnet/zoo.props
+    strategy: managed
+    stacks: [dotnet]
+
+  # ---- managed (AI layering: Copilot combines every matching file) --------
+  - path: .github/instructions/zoo-base.instructions.md
+    source: standards/ai/zoo-base.instructions.md
+    strategy: managed
+  - path: .github/instructions/zoo-dotnet.instructions.md
+    source: standards/ai/zoo-dotnet.instructions.md
+    strategy: managed
+    stacks: [dotnet]
+  - path: .github/instructions/zoo-rust.instructions.md
+    source: standards/ai/zoo-rust.instructions.md
+    strategy: managed
+    stacks: [rust]

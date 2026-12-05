@@ -1,0 +1,10 @@
+# Zoo team clippy configuration base. Override per repo in
+# .standards/local/clippy.toml.
+# (Lint *levels* belong in Cargo.toml [lints]; this file tunes lint thresholds.)
+too-many-arguments-threshold = 6
+cognitive-complexity-threshold = 20
+disallowed-names = ["foo", "bar", "baz", "quux"]
+
+[[disallowed-methods]]
+path = "std::env::set_var"
+reason = "Unsafe in multithreaded programs; pass config explicitly instead."

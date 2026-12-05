@@ -1,0 +1,23 @@
+# Referenced standard: consumers call this with
+#   uses: kkostrzewa/zoo-standards/.github/workflows/dotnet-ci.yml@v1
+name: zoo .NET CI
+on:
+  workflow_call:
+    inputs:
+      dotnet-version:
+        type: string
+        default: "10.0.x"
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"   # zoo.props turns on TreatWarningsAsErrors in CI
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ inputs.dotnet-version }}
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release
+      - run: dotnet format --verify-no-changes --no-restore

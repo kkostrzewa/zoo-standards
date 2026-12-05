@@ -1,0 +1,19 @@
+# Publishing release vX.Y.Z moves the floating major tag (vX) that consumers pin.
+# Bump standards/VERSION in the same commit you release.
+name: release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  move-major-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          tag="${GITHUB_REF_NAME}"            # e.g. v1.2.0
+          major="${tag%%.*}"                  # v1
+          test "$(cat standards/VERSION)" = "${tag#v}" || { echo "::error::standards/VERSION != $tag"; exit 1; }
+          git tag -f "$major" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$major"
