@@ -1,5 +1,5 @@
 ---
-name: zoo-onboard
+name: onboard
 description: Bring a new or existing (legacy) repository under Zoo team standards from zoo-standards. Use when asked to onboard a repo to zoo-standards, adopt Zoo standards, or set up standards sync.
 ---
 
@@ -12,20 +12,36 @@ merge: finish with a branch and a PR description for a human to review.
 
 ## 1. Get the standards
 
-If you were started from a clone of zoo-standards (the "any agent" bootstrap
-in its README), reuse that clone. Otherwise clone it, at the major version the
-team pins (default `v1`), into a temporary directory outside the repo. Prefer
-`gh`, which uses the user's GitHub login, so a private zoo-standards works:
+You need a clone of zoo-standards at the major version the team pins
+(default `v1`), outside the repo being onboarded. If you were started from a
+clone (the "any agent" bootstrap in its README), or one is already at the path
+below from an earlier onboarding, reuse it, but only if it's clean and at the
+current `v1`: a stale or locally edited clone would onboard the repo to
+standards nobody released.
 
 ```bash
-ZOO="${TMPDIR:-/tmp}/zoo-standards"
-gh repo clone kkostrzewa/zoo-standards "$ZOO" -- --depth 1 --branch v1 \
-  || git clone --depth 1 --branch v1 https://github.com/kkostrzewa/zoo-standards "$ZOO"
+ZOO="${TMPDIR:-/tmp}/zoo-standards"   # or the clone you were started from
+if [ -d "$ZOO/.git" ]; then
+  git -C "$ZOO" fetch --quiet --depth 1 --force origin tag v1
+  test -z "$(git -C "$ZOO" status --porcelain)" \
+    && test "$(git -C "$ZOO" rev-parse HEAD)" = "$(git -C "$ZOO" rev-parse 'v1^{commit}')" \
+    && echo "zoo-standards clone OK at v1" \
+    || echo "zoo-standards clone is dirty or not at v1"
+else
+  gh repo clone kkostrzewa/zoo-standards "$ZOO" -- --depth 1 --branch v1 \
+    || git clone --depth 1 --branch v1 https://github.com/kkostrzewa/zoo-standards "$ZOO"
+fi
 python3 -m pip install -r "$ZOO/sync/requirements.txt"
 ```
 
-If both fail with an authentication error, stop and ask the user to run
-`gh auth login`. Don't ask for a token to paste into the chat.
+If the existing clone is dirty or not at `v1`, don't use it and don't clean
+it up yourself (it may hold someone's work): tell the user, and clone fresh to
+a new temporary directory instead, using that path as `ZOO` from here on.
+
+Cloning prefers `gh`, which uses the user's GitHub login, so a private
+zoo-standards works. If both clone commands fail with an authentication error,
+stop and ask the user to run `gh auth login`. Don't ask for a token to paste
+into the chat.
 
 ## 2. Survey the repo before changing anything
 
@@ -67,7 +83,7 @@ marker) and `rustfmt.toml`/`clippy.toml` (existing files become
 ## 4. Run the onboarding sync
 
 ```bash
-ZOO="${TMPDIR:-/tmp}/zoo-standards"   # re-set: shell state may not persist between steps
+ZOO="${TMPDIR:-/tmp}/zoo-standards"   # re-set (or your fresh clone's path): shell state may not persist
 git switch -c zoo/onboard
 python3 "$ZOO/sync/zoo_sync.py" --repo . --mode onboard
 python3 "$ZOO/sync/zoo_sync.py" --repo . --mode check

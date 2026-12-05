@@ -17,8 +17,8 @@ them fresh.
   [zoo-template](https://github.com/kkostrzewa/zoo-template).
 - **Maintaining a thing:** this repo. Each consumer runs a scheduled workflow that
   pulls `kkostrzewa/zoo-standards@v1` and opens a PR when anything changed.
-- **Bringing in a legacy thing:** the [`zoo-onboard`](skills/zoo-onboard/SKILL.md)
-  agent skill.
+- **Bringing in a legacy thing:** the [`onboard`](skills/onboard/SKILL.md)
+  agent skill (`/zoo:onboard` in Claude Code).
 
 ## Onboarding a repo
 
@@ -31,7 +31,7 @@ From the repo you want to onboard, paste:
 
 > Clone zoo-standards with
 > `gh repo clone kkostrzewa/zoo-standards "${TMPDIR:-/tmp}/zoo-standards" -- --depth 1 --branch v1`,
-> then read `skills/zoo-onboard/SKILL.md` in that clone and follow it for this repo.
+> then read `skills/onboard/SKILL.md` in that clone and follow it for this repo.
 
 It works for a private zoo-standards too: the agent's shell uses your `gh` (or
 git) credentials, so anyone who can read this repo can onboard. The clone isn't
@@ -41,15 +41,16 @@ wasted, either: the skill runs the sync script from it.
 
 ```
 /plugin marketplace add kkostrzewa/zoo-standards
-/plugin install zoo-onboard@zoo
+/plugin install zoo@zoo
 ```
 
-Then, in any repo: *"onboard this repo to zoo-standards."* For a private
-zoo-standards, Claude Code fetches the marketplace with your git credentials.
+Then, in any repo, run `/zoo:onboard` or just ask: *"onboard this repo to
+zoo-standards."* For a private zoo-standards, Claude Code fetches the
+marketplace with your git credentials.
 
 **By hand.** Clone as above, run
 `python3 <clone>/sync/zoo_sync.py --repo . --mode onboard`, and use steps 2–5 of
-[SKILL.md](skills/zoo-onboard/SKILL.md) as a checklist.
+[SKILL.md](skills/onboard/SKILL.md) as a checklist.
 
 ## How standards are distributed
 
