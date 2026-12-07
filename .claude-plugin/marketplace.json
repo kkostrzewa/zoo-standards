@@ -10,11 +10,11 @@
   },
   "plugins": [
     {
-      "name": "zoo-onboard",
+      "name": "zoo",
       "source": "./",
       "strict": false,
       "description": "Bring a new or legacy repo under Zoo team standards from zoo-standards.",
-      "version": "1.0.0"
+      "version": "1.0.1"
     }
   ]
 }
