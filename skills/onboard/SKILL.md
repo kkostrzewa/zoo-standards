@@ -51,8 +51,13 @@ Report to the user, briefly:
   `clippy.toml`/`.clippy.toml`, `.globalconfig`, `Directory.Build.props`,
   `.github/PULL_REQUEST_TEMPLATE.md`, `README.md`, `.github/copilot-instructions.md`,
   `.github/instructions/*`, `.github/workflows/ci.yml`.
-- Whether `.standards/zoo.yml` already exists (if so, the repo is already
-  onboarded: run `--mode sync` instead, do step 8, and stop).
+- Whether `.standards/zoo.yml` already exists. zoo-template ships that file, so
+  check for `ONBOARDING.md` too:
+  - `zoo.yml` and `ONBOARDING.md`: a new repo made from zoo-template, not
+    onboarded yet. Set `stacks:` in `.standards/zoo.yml` (the script only detects
+    stacks when that file is missing; if there's no code yet, ask the user which
+    stack it will be), then continue with step 3.
+  - `zoo.yml` only: already onboarded. Run `--mode sync` instead, do step 8, and stop.
 
 If the stack detection looks wrong (e.g. a Rust repo with a stray sample
 .csproj), write `.standards/zoo.yml` by hand first with the right `stacks:`.
@@ -104,7 +109,8 @@ The check must report no drift.
 
 If `README.md` was seeded, replace the placeholder sections with what you
 learned about the repo, keeping the "Standards" section. Leave the PR
-template as is.
+template as is. If `ONBOARDING.md` exists, delete it: its steps are done, and
+leaving it would make the repo look new next time.
 
 ## 7. Commit and summarize
 
