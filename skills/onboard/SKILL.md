@@ -117,8 +117,8 @@ leaving it would make the repo look new next time.
 Commit with message `chore: onboard to zoo-standards`. Then give the user a PR
 description covering: stacks, files seeded, files migrated to local
 overrides, AI-instruction conflicts found, build warnings introduced, and a
-reminder that the repo needs the `ZOO_APP_ID` variable and
-`ZOO_APP_PRIVATE_KEY` secret if sync PRs should trigger CI.
+reminder that CI on sync PRs waits for someone to approve the runs, unless the
+repo has the `ZOO_APP_ID` variable and `ZOO_APP_PRIVATE_KEY` secret.
 
 ## 8. Let GitHub Actions open the sync PRs
 

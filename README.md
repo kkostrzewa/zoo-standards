@@ -110,10 +110,11 @@ python3 ../zoo-standards/sync/zoo_sync.py --repo . --mode sync
 - **Opening the sync PR:** the default `GITHUB_TOKEN` works only if the repo
   allows it: turn on *Settings → Actions → General → Workflow permissions →
   Allow GitHub Actions to create and approve pull requests*. It's off by default,
-  and the onboarding skill offers to turn it on. Even then, PRs it opens don't
-  trigger other workflows, so CI won't run on them. To avoid both, set a GitHub App's ID
-  in the `ZOO_APP_ID` variable and its key in the `ZOO_APP_PRIVATE_KEY` secret,
-  and `zoo-sync.yml` will use `actions/create-github-app-token` instead.
+  and the onboarding skill offers to turn it on. Even then, CI on the PRs it opens
+  waits until someone with write access approves the runs on the PR. To avoid
+  both, set a GitHub App's ID in the `ZOO_APP_ID` variable and its key in the
+  `ZOO_APP_PRIVATE_KEY` secret, and `zoo-sync.yml` will use
+  `actions/create-github-app-token` instead.
 
 ## Make it yours
 
