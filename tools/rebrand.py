@@ -3,8 +3,8 @@
 
 Rewrites the GitHub owner and the "zoo" prefix everywhere: file contents,
 file and folder names, and the repo folders themselves. Then it re-syncs any
-consumer repos so their lock files match the renamed markers, runs the sync
-engine's tests, and fails if any "zoo" is left.
+consumer repos so their lock files match the renamed markers, resets the
+standards version to 1.0.0, runs the tests, and fails if any "zoo" is left.
 
 Run it on fresh clones (it edits in place):
 
@@ -33,6 +33,7 @@ OLD_OWNER = "kkostrzewa"
 OLD_OWNER_NAME = "Kevin Kostrzewa"
 OLD_PREFIX = "zoo"
 SKIP_DIRS = {".git", "bin", "obj", "target", "node_modules", "__pycache__", ".pytest_cache"}
+FIRST_VERSION = "1.0.0"  # your first release; the release workflow requires standards/VERSION to match
 PROTECTED = "dot-star.blogspot.com"  # lines crediting the blog post keep their wording
 
 # "zoo" as its own token: zoo-standards, zoo_sync, Zoo.Feeder, ZOO_APP_ID, "the Zoo team".
@@ -40,8 +41,12 @@ PROTECTED = "dot-star.blogspot.com"  # lines crediting the blog post keep their 
 TOKEN = re.compile(r"(?<![A-Za-z])(zoo|Zoo|ZOO)(?![a-z])")
 
 
+def prefix_forms(prefix: str) -> dict[str, str]:
+    return {"zoo": prefix, "Zoo": prefix.capitalize(), "ZOO": prefix.upper()}
+
+
 def make_replacer(prefix: str):
-    forms = {"zoo": prefix, "Zoo": prefix.capitalize(), "ZOO": prefix.upper()}
+    forms = prefix_forms(prefix)
     return lambda text: TOKEN.sub(lambda m: forms[m.group(1)], text)
 
 
@@ -94,11 +99,34 @@ def rebrand(roots: list[Path], owner: str, owner_name: str | None, prefix: str, 
     return new_roots
 
 
-def leftovers(roots: list[Path]) -> list[str]:
+def reset_version(roots: list[Path], dry: bool) -> None:
+    """Start the new standards repo at FIRST_VERSION instead of inheriting ours."""
+    for root in roots:
+        version = root / "standards" / "VERSION"
+        if not version.exists():
+            continue
+        print(f"version {version} -> {FIRST_VERSION}")
+        if dry:
+            continue
+        version.write_text(FIRST_VERSION + "\n", encoding="utf-8", newline="")
+        plugin = root / ".claude-plugin" / "marketplace.json"
+        if plugin.exists():
+            text = plugin.read_text(encoding="utf-8")
+            text = re.sub(r'("version":\s*)"[^"]*"', rf'\g<1>"{FIRST_VERSION}"', text)
+            plugin.write_text(text, encoding="utf-8", newline="")
+
+
+def has_old_prefix(text: str, prefix: str) -> bool:
+    """True if the old prefix appears outside the new one (which may contain it, e.g. zoo2)."""
+    new = [m.span() for form in prefix_forms(prefix).values() for m in re.finditer(re.escape(form), text)]
+    return any(not any(a <= m.start() and m.end() <= b for a, b in new) for m in TOKEN.finditer(text))
+
+
+def leftovers(roots: list[Path], prefix: str) -> list[str]:
     found = []
     for root in roots:
         for p in walk(root):
-            if TOKEN.search(p.name):
+            if has_old_prefix(p.name, prefix):
                 found.append(f"{p} (name)")
             if p.is_file():
                 try:
@@ -106,7 +134,7 @@ def leftovers(roots: list[Path]) -> list[str]:
                 except UnicodeDecodeError:
                     continue
                 found += [f"{p}:{i}: {l.strip()[:80]}" for i, l in enumerate(lines, 1)
-                          if TOKEN.search(l) and PROTECTED not in l]
+                          if has_old_prefix(l, prefix) and PROTECTED not in l]
     return found
 
 
@@ -126,7 +154,7 @@ def verify(roots: list[Path], prefix: str) -> bool:
                                       "--mode", "check"]).returncode == 0
         tests = subprocess.run([sys.executable, "-m", "pytest", "-q", str(standards / "tests")])
         ok &= tests.returncode == 0
-    left = leftovers(roots)
+    left = leftovers(roots, prefix)
     for l in left:
         print(f"LEFT    {l}")
     return ok and not left
@@ -151,11 +179,12 @@ def main(argv: list[str] | None = None) -> int:
             ap.error(f"{r} is not a folder")
 
     roots = rebrand([r.resolve() for r in args.roots], args.owner, args.owner_name, args.prefix, args.dry_run)
+    reset_version(roots, args.dry_run)
     if args.dry_run:
         return 0
     if verify(roots, args.prefix):
         print(f"\nDone. Next: create the repos under {args.owner}, push, and publish "
-              f"release v1.0.0 of {args.prefix}-standards.")
+              f"release v{FIRST_VERSION} of {args.prefix}-standards.")
         return 0
     print("\nRebrand finished with problems; see above.")
     return 1

@@ -126,13 +126,15 @@ python3 zoo-standards/tools/rebrand.py           --owner acme --prefix ostrich z
 ```
 
 It renames owner, prefix, files, folders and markers; re-syncs the template;
-runs the tests; and fails if any `zoo` is left. Then:
+resets `standards/VERSION` to `1.0.0`; runs the tests; and fails if any `zoo` is
+left. Then:
 
 1. Replace the contents of `standards/` with your team's actual standards.
    Start empty and add back only what you agree on: the demo rules are placeholders.
 2. Create both repos under your owner and push.
 3. Publish release `v1.0.0` of `<prefix>-standards`. Consumers pin `@v1`, so
-   nothing works until that release exists.
+   nothing works until that release exists. The tag must match `standards/VERSION`,
+   or the `release` workflow fails and `v1` is never created.
 
 ## Releasing
 
