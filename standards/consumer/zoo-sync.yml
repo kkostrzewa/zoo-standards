@@ -12,9 +12,9 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      # PRs opened with the default GITHUB_TOKEN don't trigger other workflows,
-      # so CI wouldn't run on the sync PR. If the ZOO_APP_ID variable and
-      # ZOO_APP_PRIVATE_KEY secret are set, use a GitHub App token instead.
+      # CI on PRs opened with the default GITHUB_TOKEN waits for someone to
+      # approve the runs. If the ZOO_APP_ID variable and ZOO_APP_PRIVATE_KEY
+      # secret are set, use a GitHub App token instead, so CI starts by itself.
       - id: app-token
         if: vars.ZOO_APP_ID != ''
         uses: actions/create-github-app-token@v1
