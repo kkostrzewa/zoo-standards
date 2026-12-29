@@ -52,7 +52,7 @@ Report to the user, briefly:
   `.github/PULL_REQUEST_TEMPLATE.md`, `README.md`, `.github/copilot-instructions.md`,
   `.github/instructions/*`, `.github/workflows/ci.yml`.
 - Whether `.standards/zoo.yml` already exists (if so, the repo is already
-  onboarded: run `--mode sync` instead and stop).
+  onboarded: run `--mode sync` instead, do step 8, and stop).
 
 If the stack detection looks wrong (e.g. a Rust repo with a stray sample
 .csproj), write `.standards/zoo.yml` by hand first with the right `stacks:`.
@@ -113,3 +113,37 @@ description covering: stacks, files seeded, files migrated to local
 overrides, AI-instruction conflicts found, build warnings introduced, and a
 reminder that the repo needs the `ZOO_APP_ID` variable and
 `ZOO_APP_PRIVATE_KEY` secret if sync PRs should trigger CI.
+
+## 8. Let GitHub Actions open the sync PRs
+
+`zoo-sync.yml` opens its PR with the default `GITHUB_TOKEN`, which GitHub
+blocks unless the repo allows it. The setting is off by default, and while it's
+off every sync that finds a change fails with "GitHub Actions is not permitted
+to create or approve pull requests".
+
+This is a repo setting, not a file, so it isn't part of the PR and takes effect
+immediately. Never change it without asking. Skip this step if the repo already
+has the `ZOO_APP_ID` variable (the GitHub App token doesn't need the setting) or
+isn't on GitHub yet (say it's still to do).
+
+Check which repo you're about to change, and its current value:
+
+```bash
+gh repo view --json nameWithOwner --jq .nameWithOwner
+gh api 'repos/{owner}/{repo}/actions/permissions/workflow'
+```
+
+If `can_approve_pull_request_reviews` is already `true`, you're done. Otherwise
+tell the user which repo it is, that the setting also lets workflows *approve*
+PRs, and ask whether to turn it on. If they agree:
+
+```bash
+gh api -X PUT 'repos/{owner}/{repo}/actions/permissions/workflow' \
+  -F can_approve_pull_request_reviews=true
+```
+
+Run the check again to confirm. It needs admin rights on the repo. If the user
+declines, or either call is refused (not an admin, or an organization policy
+forbids it), don't look for a workaround: list it in the PR description as a
+required follow-up, with the command and the place in the UI (*Settings →
+Actions → General → Workflow permissions*).

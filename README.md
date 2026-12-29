@@ -49,8 +49,8 @@ zoo-standards."* For a private zoo-standards, Claude Code fetches the
 marketplace with your git credentials.
 
 **By hand.** Clone as above, run
-`python3 <clone>/sync/zoo_sync.py --repo . --mode onboard`, and use steps 2–5 of
-[SKILL.md](skills/onboard/SKILL.md) as a checklist.
+`python3 <clone>/sync/zoo_sync.py --repo . --mode onboard`, and use steps 2–5
+and 8 of [SKILL.md](skills/onboard/SKILL.md) as a checklist.
 
 ## How standards are distributed
 
@@ -107,8 +107,11 @@ python3 ../zoo-standards/sync/zoo_sync.py --repo . --mode sync
   `uses: kkostrzewa/zoo-standards@v1` fetches them. If this repo were private,
   it would need *Settings → Actions → Access* set to allow other repos in the
   account or org. The same setting covers the reusable CI workflows.
-- **Opening the sync PR:** the default `GITHUB_TOKEN` works, but PRs it opens
-  don't trigger other workflows, so CI won't run on them. Set a GitHub App's ID
+- **Opening the sync PR:** the default `GITHUB_TOKEN` works only if the repo
+  allows it: turn on *Settings → Actions → General → Workflow permissions →
+  Allow GitHub Actions to create and approve pull requests*. It's off by default,
+  and the onboarding skill offers to turn it on. Even then, PRs it opens don't
+  trigger other workflows, so CI won't run on them. To avoid both, set a GitHub App's ID
   in the `ZOO_APP_ID` variable and its key in the `ZOO_APP_PRIVATE_KEY` secret,
   and `zoo-sync.yml` will use `actions/create-github-app-token` instead.
 
