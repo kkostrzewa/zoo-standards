@@ -14,7 +14,7 @@
       "source": "./",
       "strict": false,
       "description": "Bring a new or legacy repo under Zoo team standards from zoo-standards.",
-      "version": "1.0.1"
+      "version": "1.0.2"
     }
   ]
 }
