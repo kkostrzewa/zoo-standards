@@ -17,6 +17,7 @@ Run it on fresh clones (it edits in place):
 
 Use --dry-run first to see what would change. Lines that link to the dot-star
 blog post are left alone (credit, not branding); delete them if you like.
+LICENSE files are left alone too: MIT requires keeping the copyright notice.
 
 Afterwards: create the GitHub repos, push, and publish release v1.0.0 of
 <prefix>-standards. Consumers pin @v1, so nothing works until it exists.
@@ -75,7 +76,7 @@ def rebrand(roots: list[Path], owner: str, owner_name: str | None, prefix: str, 
     new_roots = []
     for root in roots:
         for p in walk(root):
-            if p.is_file():
+            if p.is_file() and p.name != "LICENSE":
                 try:
                     text = p.read_text(encoding="utf-8")
                 except UnicodeDecodeError:
