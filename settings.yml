@@ -1,0 +1,11 @@
+# GitHub repo settings, applied by tools/repo_settings.py.
+#
+# Settings live in GitHub, not in files, so the sync can't deliver them. Someone
+# with admin rights on the listed repos runs the script instead.
+#
+# A repo only gets these if it's listed. Leave it out to opt out.
+repos:
+  - kkostrzewa/zoo-standards
+
+settings:
+  delete_branch_on_merge: true   # affects future merges; existing branches stay

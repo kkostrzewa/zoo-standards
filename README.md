@@ -101,6 +101,22 @@ pip install -r ../zoo-standards/sync/requirements.txt
 python3 ../zoo-standards/sync/zoo_sync.py --repo . --mode sync
 ```
 
+## GitHub settings
+
+Repo settings live in GitHub, not in files, so the sync can't deliver them.
+[`settings.yml`](settings.yml) lists the settings and the repos that get them,
+and someone with admin rights applies it from a clone of this repo:
+
+```bash
+pip install -r sync/requirements.txt
+python3 tools/repo_settings.py           # show differences, change nothing
+python3 tools/repo_settings.py --apply   # make the changes
+```
+
+Merging a change to `settings.yml` doesn't apply it; run the script afterwards.
+A repo that isn't listed is left alone. "Actions may open PRs" isn't here because
+the sync needs it to work at all: onboarding handles it (see [Tokens](#tokens)).
+
 ## Tokens
 
 - **Reading standards:** no token needed. The standards ship inside the action, so
