@@ -114,8 +114,18 @@ python3 tools/repo_settings.py --apply   # make the changes
 ```
 
 Merging a change to `settings.yml` doesn't apply it; run the script afterwards.
-A repo that isn't listed is left alone. "Actions may open PRs" isn't here because
-the sync needs it to work at all: onboarding handles it (see [Tokens](#tokens)).
+A repo that isn't listed is left alone, and removing one doesn't undo what was
+applied.
+
+The drift check only reports: GitHub still allows the merge when it fails.
+`required_checks` makes it block, by adding a ruleset named "zoo-standards
+required checks" to each listed repo. Other rulesets are left alone. Two effects:
+
+- Nothing can be pushed straight to the default branch; changes need a PR.
+- A sync PR can't be merged until its held CI runs are approved.
+
+"Actions may open PRs" isn't here because the sync needs it to work at all:
+onboarding handles it (see [Tokens](#tokens)).
 
 ## Tokens
 
@@ -148,8 +158,9 @@ left. Then:
 
 1. Replace the contents of `standards/` with your team's actual standards.
    Start empty and add back only what you agree on: the demo rules are placeholders.
-2. Create both repos under your owner and push.
-3. Publish release `v1.0.0` of `<prefix>-standards`. Consumers pin `@v1`, so
+2. Edit `settings.yml`: it still lists the demo apps, which your set doesn't have.
+3. Create both repos under your owner and push.
+4. Publish release `v1.0.0` of `<prefix>-standards`. Consumers pin `@v1`, so
    nothing works until that release exists. The tag must match `standards/VERSION`,
    or the `release` workflow fails and `v1` is never created.
 
