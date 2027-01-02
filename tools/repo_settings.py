@@ -5,6 +5,9 @@
     python3 tools/repo_settings.py --apply                # make the changes
     python3 tools/repo_settings.py --repo OWNER/NAME      # just one listed repo
 
+Required checks are kept in one ruleset per repo, named as in RULESET below.
+Other rulesets and branch protection are never changed.
+
 Uses your own gh login, which needs admin rights on each repo. Needs PyYAML
 (pip install -r sync/requirements.txt).
 
@@ -34,17 +37,23 @@ ALLOWED = {
     "delete_branch_on_merge",
 }
 
+RULESET = "zoo-standards required checks"
+GITHUB_ACTIONS = 15368  # app ID: only a check reported by GitHub Actions counts
+
 
 class SettingsError(Exception):
     pass
 
 
-def load_config(path: Path) -> tuple[list[str], dict[str, bool]]:
+def load_config(path: Path) -> tuple[list[str], dict[str, bool], dict[str, list[str]]]:
     cfg = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     repos, settings = cfg.get("repos") or [], cfg.get("settings") or {}
     if not repos or not settings:
         raise SettingsError(f"{path.name}: needs at least one repo and one setting")
-    for repo in repos:
+    checks = cfg.get("required_checks") or {}
+    if not isinstance(checks, dict):
+        raise SettingsError(f"{path.name}: required_checks must map OWNER/NAME to a list of checks")
+    for repo in [*repos, *checks]:
         if not isinstance(repo, str) or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
             raise SettingsError(f"{path.name}: {repo!r} is not OWNER/NAME")
     for key, value in settings.items():
@@ -52,10 +61,13 @@ def load_config(path: Path) -> tuple[list[str], dict[str, bool]]:
             raise SettingsError(f"{path.name}: {key!r} is not a setting this script manages")
         if not isinstance(value, bool):
             raise SettingsError(f"{path.name}: {key} must be true or false")
-    return repos, settings
+    for repo, names in checks.items():
+        if not isinstance(names, list) or not names or not all(isinstance(n, str) and n for n in names):
+            raise SettingsError(f"{path.name}: required_checks for {repo} must be a list of check names")
+    return repos, settings, checks
 
 
-def gh_api(*args: str, body: dict | None = None) -> dict:
+def gh_api(*args: str, body: dict | None = None) -> dict | list:
     cmd = ["gh", "api", *args]
     if body is not None:
         cmd += ["--input", "-"]
@@ -74,6 +86,70 @@ def differences(current: dict, wanted: dict[str, bool]) -> dict[str, bool]:
     if hidden:
         raise SettingsError(f"GitHub didn't return {', '.join(hidden)}; do you have admin rights?")
     return {k: v for k, v in wanted.items() if current[k] != v}
+
+
+def ruleset(checks: list[str]) -> dict:
+    return {
+        "name": RULESET,
+        "target": "branch",
+        "enforcement": "active",
+        "bypass_actors": [],
+        "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
+        "rules": [{
+            "type": "required_status_checks",
+            "parameters": {
+                "strict_required_status_checks_policy": False,  # PRs needn't be up to date
+                "required_status_checks": [{"context": c, "integration_id": GITHUB_ACTIONS}
+                                           for c in sorted(set(checks))],
+            },
+        }],
+    }
+
+
+def covers(actual, wanted) -> bool:
+    """True if actual has everything in wanted. Extra keys GitHub adds are fine; extra list items aren't."""
+    if isinstance(wanted, dict):
+        return isinstance(actual, dict) and all(k in actual and covers(actual[k], v) for k, v in wanted.items())
+    if isinstance(wanted, list):
+        return isinstance(actual, list) and len(actual) == len(wanted) and all(map(covers, actual, wanted))
+    return actual == wanted
+
+
+def find_ruleset(repo: str) -> dict | None:
+    """Return our ruleset in full, or None. The list call leaves out the rules."""
+    listed = gh_api(f"repos/{repo}/rulesets?includes_parents=false&per_page=100")
+    ids = [r["id"] for r in listed if r["name"] == RULESET]
+    if len(ids) > 1:
+        raise SettingsError(f"more than one ruleset is named {RULESET!r}; delete the extras")
+    if not ids:
+        return None
+    found = gh_api(f"repos/{repo}/rulesets/{ids[0]}")
+    for rule in found.get("rules", []):
+        if rule["type"] == "required_status_checks":
+            rule["parameters"]["required_status_checks"].sort(key=lambda c: c["context"])
+    return found
+
+
+def process_checks(repo: str, checks: list[str], apply: bool) -> bool:
+    """Same as process, for the required checks."""
+    wanted = ruleset(checks)
+    current = find_ruleset(repo)
+    if current and "bypass_actors" not in current:
+        raise SettingsError("GitHub didn't return bypass_actors; do you have admin rights?")
+    label = f"{repo} required checks: {', '.join(sorted(set(checks)))}"
+    if current and covers(current, wanted):
+        print(f"ok       {label}")
+        return True
+    if apply:
+        if current:
+            gh_api("-X", "PUT", f"repos/{repo}/rulesets/{current['id']}", body=wanted)
+        else:
+            gh_api("-X", "POST", f"repos/{repo}/rulesets", body=wanted)
+        if not covers(find_ruleset(repo), wanted):
+            raise SettingsError("GitHub accepted the ruleset but it doesn't match")
+    print(f"{'changed ' if apply else 'differs '} {label}")
+    print(f"           {'ruleset was changed by hand or is out of date' if current else 'no ruleset yet'}")
+    return apply
 
 
 def process(repo: str, wanted: dict[str, bool], apply: bool) -> bool:
@@ -100,17 +176,21 @@ def main(argv: list[str] | None = None, config: Path = CONFIG) -> int:
     args = ap.parse_args(argv)
 
     try:
-        repos, wanted = load_config(config)
-        if unlisted := set(args.repo or []) - set(repos):
+        repos, wanted, checks = load_config(config)
+        listed = list(dict.fromkeys([*repos, *checks]))
+        if unlisted := set(args.repo or []) - set(listed):
             raise SettingsError(f"not listed in {config.name}: {', '.join(sorted(unlisted))}")
     except SettingsError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
 
     failed = pending = False
-    for repo in args.repo or repos:
+    for repo in args.repo or listed:
         try:
-            pending |= not process(repo, wanted, args.apply)
+            if repo in repos:
+                pending |= not process(repo, wanted, args.apply)
+            if repo in checks:
+                pending |= not process_checks(repo, checks[repo], args.apply)
         except SettingsError as e:
             print(f"ERROR    {repo}: {e}", file=sys.stderr)
             failed = True

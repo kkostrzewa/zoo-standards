@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -84,3 +85,67 @@ def test_bad_config_is_refused(tmp_path, github, bad):
 
 def test_shipped_config_is_valid():
     repo_settings.load_config(repo_settings.CONFIG)
+
+
+CHECKS = "repos: [me/a]\nsettings: {delete_branch_on_merge: true}\nrequired_checks: {me/c: [drift]}\n"
+
+
+@pytest.fixture
+def rulesets(monkeypatch):
+    """Fake GitHub for me/c, which already has someone else's ruleset. Records every write."""
+    state = {1: {"id": 1, "name": "main", "rules": [{"type": "deletion"}], "bypass_actors": []}}
+    writes = []
+
+    def gh_api(*args, body=None):
+        url = args[-1].split("?")[0]
+        if url == "repos/me/a":
+            return {"delete_branch_on_merge": True}
+        assert url.startswith("repos/me/c/rulesets")
+        tail = url.removeprefix("repos/me/c/rulesets").strip("/")
+        if body is not None:
+            writes.append((args[1], tail))
+            id = int(tail) if tail else 2
+            state[id] = json.loads(json.dumps({**body, "id": id, "source": "me/c"}))
+            return state[id]
+        if tail:
+            return json.loads(json.dumps(state[int(tail)]))
+        return [{"id": r["id"], "name": r["name"]} for r in state.values()]
+
+    monkeypatch.setattr(repo_settings, "gh_api", gh_api)
+    return state, writes
+
+
+def test_required_checks_only_reported_by_default(tmp_path, rulesets, capsys):
+    assert run(tmp_path, config=CHECKS) == 1
+    assert rulesets[1] == []
+    assert "no ruleset yet" in capsys.readouterr().out
+
+
+def test_required_checks_applied_once_beside_other_rulesets(tmp_path, rulesets):
+    state, writes = rulesets
+    assert run(tmp_path, "--apply", config=CHECKS) == 0
+    assert run(tmp_path, "--apply", config=CHECKS) == 0
+    assert writes == [("POST", "")]
+    assert state[1]["rules"] == [{"type": "deletion"}]
+    assert state[2]["rules"][0]["parameters"]["required_status_checks"][0]["context"] == "drift"
+
+
+@pytest.mark.parametrize("edit", [
+    {"enforcement": "disabled"},
+    {"bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always"}]},
+    {"rules": []},
+])
+def test_hand_edited_ruleset_is_found_and_restored(tmp_path, rulesets, edit):
+    state, writes = rulesets
+    assert run(tmp_path, "--apply", config=CHECKS) == 0
+    state[2].update(edit)
+    assert run(tmp_path, config=CHECKS) == 1
+    assert run(tmp_path, "--apply", config=CHECKS) == 0
+    assert writes == [("POST", ""), ("PUT", "2")]
+    assert run(tmp_path, config=CHECKS) == 0
+
+
+@pytest.mark.parametrize("bad", ["[me/c]", "{c: [drift]}", "{me/c: drift}", "{me/c: []}", "{me/c: [1]}"])
+def test_bad_required_checks_are_refused(tmp_path, rulesets, bad):
+    assert run(tmp_path, "--apply", config=CHECKS.replace("{me/c: [drift]}", bad)) == 2
+    assert rulesets[1] == []

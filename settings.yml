@@ -3,9 +3,20 @@
 # Settings live in GitHub, not in files, so the sync can't deliver them. Someone
 # with admin rights on the listed repos runs the script instead.
 #
-# A repo only gets these if it's listed. Leave it out to opt out.
+# A repo only gets what it's listed for. Leave it out to opt out.
+
+# These repos get everything under `settings`.
 repos:
   - kkostrzewa/zoo-standards
 
 settings:
   delete_branch_on_merge: true   # affects future merges; existing branches stay
+
+# Checks that must pass before anything reaches the repo's default branch. This
+# also blocks direct pushes to it. Use the check's name as shown on a PR (the
+# job, `drift`, not the workflow, `zoo-drift`). A check that never runs on a repo
+# blocks every merge there, so list a repo only once it's onboarded.
+required_checks:
+  kkostrzewa/zoo-template: [drift]
+  kkostrzewa/zoo-dotnet-app: [drift]
+  kkostrzewa/zoo-rust-app: [drift]
