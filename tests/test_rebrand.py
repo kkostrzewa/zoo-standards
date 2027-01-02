@@ -34,3 +34,12 @@ def test_reset_version(tmp_path):
     rebrand.reset_version([tmp_path], dry=False)
     assert version.read_text() == "1.0.0\n"
     assert plugin.read_text() == '{"version": "1.0.0"}'
+
+
+def test_license_keeps_its_copyright_notice(tmp_path):
+    notice = "Copyright (c) 2026 Kevin Kostrzewa\n"
+    (tmp_path / "LICENSE").write_text(notice)
+    (tmp_path / "plugin.json").write_text('"Kevin Kostrzewa"')
+    rebrand.rebrand([tmp_path], "acme", "Acme Inc", "ostrich", dry=False)
+    assert (tmp_path / "LICENSE").read_text() == notice
+    assert (tmp_path / "plugin.json").read_text() == '"Acme Inc"'
